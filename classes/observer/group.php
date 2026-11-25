@@ -100,8 +100,12 @@ class group {
      * Triggered via grouping_group_assigned core event.
      *
      * @param \core\event\grouping_group_assigned $event
+     * @param \mod_etherpadlite\api\client|null $client Client to use, or null to create one
      */
-    public static function grouping_group_assigned(\core\event\grouping_group_assigned $event) {
+    public static function grouping_group_assigned(
+        \core\event\grouping_group_assigned $event,
+        ?\mod_etherpadlite\api\client $client = null
+    ) {
         global $DB;
 
         $etherpads = $DB->get_records('etherpadlite', ['course' => $event->courseid]);
@@ -111,12 +115,14 @@ class group {
         $other  = $event->other;
         $config = get_config('etherpadlite');
 
-        try {
-            $client = \mod_etherpadlite\api\client::get_instance($config->apikey, $config->url);
-        } catch (\mod_etherpadlite\api\api_exception $e) {
-            \core\notification::add($e->getMessage(), \core\notification::ERROR);
+        if ($client === null) {
+            try {
+                $client = \mod_etherpadlite\api\client::get_instance($config->apikey, $config->url);
+            } catch (\mod_etherpadlite\api\api_exception $e) {
+                \core\notification::add($e->getMessage(), \core\notification::ERROR);
 
-            return;
+                return;
+            }
         }
 
         foreach ($etherpads as $etherpad) {
@@ -129,7 +135,7 @@ class group {
                 $mgroup['padid']   = $etherpad->id;
                 $mgroup['groupid'] = $other['groupid'];
                 try {
-                    $padid = $client->create_group_pad($epgroupid, $config->padname . $event->objectid);
+                    $padid = $client->create_group_pad($epgroupid, $config->padname . $other['groupid']);
                 } catch (\Exception $e) {
                     continue;
                 }

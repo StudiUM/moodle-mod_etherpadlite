@@ -84,15 +84,18 @@ class group {
 
         $config = get_config('etherpadlite');
 
-        $sql = 'SELECT mg.id, mg.groupid, e.id, e.uri
+        $sql = 'SELECT mg.id, mg.groupid, e.id AS etherpadliteid, e.uri
                   FROM {etherpadlite_mgroups} mg
                   LEFT JOIN {etherpadlite} e ON e.id  = mg.padid
                  WHERE e.course = :courseid AND mg.groupid = :groupid';
         $records     = $DB->get_records_sql($sql, ['courseid' => $event->courseid, 'groupid' => $event->objectid]);
         $nextruntime = self::get_next_runtime($config->deletemgrouppad);
+        if ($nextruntime === null) {
+            return;
+        }
 
         foreach ($records as $record) {
-            self::delete_mgroup_pad_adhoc_task($record->uri, $record->id, $record, $nextruntime);
+            self::delete_mgroup_pad_adhoc_task($record->uri, $record->etherpadliteid, $record, $nextruntime);
         }
     }
 
@@ -149,7 +152,7 @@ class group {
         $config = get_config('etherpadlite');
 
         $other = $event->other;
-        $sql   = 'SELECT mg.id, mg.groupid, e.id, e.uri
+        $sql   = 'SELECT mg.id, mg.groupid, e.id AS etherpadliteid, e.uri
                   FROM {etherpadlite_mgroups} mg
                   LEFT JOIN {etherpadlite} e ON e.id  = mg.padid
                   LEFT JOIN {course_modules} cm ON e.id  = cm.instance
@@ -159,8 +162,11 @@ class group {
             ['courseid' => $event->courseid, 'groupid' => $other['groupid'], 'groupingid' => $event->objectid]
         );
         $nextruntime = self::get_next_runtime($config->deletemgrouppad);
+        if ($nextruntime === null) {
+            return;
+        }
         foreach ($records as $record) {
-            self::delete_mgroup_pad_adhoc_task($record->uri, $record->id, $record, $nextruntime);
+            self::delete_mgroup_pad_adhoc_task($record->uri, $record->etherpadliteid, $record, $nextruntime);
         }
     }
 
@@ -246,7 +252,7 @@ class group {
                 break;
             case 1:
                 $nextruntime = $timenow;
-                // No break here!
+                break;
             case 2:
                 $nextruntime = $timenow + 3600;
                 break;

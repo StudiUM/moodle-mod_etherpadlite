@@ -54,14 +54,23 @@ class delete_moodle_group_pad extends \core\task\adhoc_task {
             \core\notification::add($e->getMessage(), \core\notification::ERROR);
         }
 
-        $config = get_config('etherpadlite');
         try {
-            $client = \mod_etherpadlite\api\client::get_instance($config->apikey, $config->url);
+            $client = $this->get_client();
             $client->delete_pad($data->paduri);
         } catch (\mod_etherpadlite\api\api_exception $e) {
             \core\notification::add($e->getMessage(), \core\notification::ERROR);
         }
 
         $DB->delete_records('etherpadlite_mgroups', ['id' => $data->mrouppadid]);
+    }
+
+    /**
+     * Get the Etherpad client.
+     *
+     * @return \mod_etherpadlite\api\client
+     */
+    protected function get_client() {
+        $config = get_config('etherpadlite');
+        return \mod_etherpadlite\api\client::get_instance($config->apikey, $config->url);
     }
 }
